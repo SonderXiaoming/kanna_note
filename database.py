@@ -190,7 +190,7 @@ class PCRDatabase:
         self.max_unique_equip_lv = [1, 1]
 
     async def init(self):
-        # 三服数据库都原生提供下列扩展技能字段后，删除此调用和对应方法。
+        # 国服和旧缓存库可能缺少新版扩展技能字段。
         await self.ensure_skill_columns()
         self.all_chaeacters = await self.get_all_units_list()
         self.ex_character = await self.get_ex_units_list()
@@ -228,6 +228,14 @@ class PCRDatabase:
                             "INTEGER NOT NULL DEFAULT 0"
                         )
                     )
+
+    @staticmethod
+    async def _has_table(session: AsyncSession, name: str) -> bool:
+        result = await session.execute(
+            text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :name"),
+            {"name": name},
+        )
+        return result.scalar_one_or_none() is not None
 
     @session
     async def get_ex_units_list(self, session: AsyncSession) -> list[int]:
@@ -626,6 +634,9 @@ class PCRDatabase:
         Returns:
             UniqueEquipInfo对象，如果不存在则返回None
         """
+        if not await self._has_table(session, ExUniqueEquipment1.__tablename__):
+            return None
+
         query = (
             select(
                 UnitData.unit_id,
@@ -815,7 +826,11 @@ class PCRDatabase:
         return result.scalars().all()
 
     @session
-    async def get_spskill_label(self, session: AsyncSession, unit_id: int):
+    async def get_spskill_label(
+        self, session: AsyncSession, unit_id: int
+    ) -> Optional[SpSkillLabelData]:
+        if not await self._has_table(session, SpSkillLabelData.__tablename__):
+            return None
         result = await session.execute(
             select(SpSkillLabelData).where(SpSkillLabelData.unit_id == unit_id)
         )

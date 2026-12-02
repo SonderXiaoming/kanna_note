@@ -437,7 +437,7 @@ class UnitAttackPattern(PCRModel, table=True):
 
 
 class SpSkillLabelData(PCRModel, table=True):
-    __tablename__ = "sp_skill_label"
+    __tablename__ = "spskill_label_data"
     unit_id: int = Field(primary_key=True, nullable=False)  # 主键
     normal_label_text: Optional[str] = None  # 普通技能标签
     sp_label_text: Optional[str] = None  # SP 技能标签

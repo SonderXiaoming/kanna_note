@@ -1,6 +1,7 @@
 import asyncio
 import os
 import sqlite3
+from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 
@@ -16,7 +17,7 @@ def validate_sqlite_database(path: Path):
         if f.read(16) != b"SQLite format 3\x00":
             raise ValueError(f"下载内容不是 SQLite 数据库: {path}")
 
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn:
         result = conn.execute("PRAGMA quick_check").fetchone()
     if not result or result[0] != "ok":
         raise ValueError(f"SQLite 数据库校验失败: {path}")
